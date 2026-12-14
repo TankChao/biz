@@ -21,6 +21,7 @@ export default defineConfig({
           children: [
             { title: 'Dictionary 字典', link: '/data-entries/dictionary' },
             { title: 'DatePicker 日期选择', link: '/data-entries/date-picker' },
+            { title: 'Form 表单', link: '/data-entries/form' },
           ],
         },
         {
@@ -36,6 +37,7 @@ export default defineConfig({
           children: [
             { title: 'Dictionary 字典', link: '/data-entries/dictionary' },
             { title: 'DatePicker 日期选择', link: '/data-entries/date-picker' },
+            { title: 'Form 表单', link: '/data-entries/form' },
           ],
         },
         {

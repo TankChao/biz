@@ -54,4 +54,10 @@ module.exports = {
       statements: 80,
     },
   },
+  testPathIgnorePatterns: [
+    '/src/styles/.*',
+  ],
+  coveragePathIgnorePatterns: [
+    '/src/styles/.*',
+  ],
 };

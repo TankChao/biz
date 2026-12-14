@@ -1,6 +1,6 @@
 {
   "name": "@kachina/biz",
-  "version": "0.0.1-beta.4",
+  "version": "0.0.1-beta.5",
   "description": "基于 antd v6 的业务组件库",
   "main": "lib/index.js",
   "module": "es/index.js",
@@ -36,7 +36,8 @@
     "react-dom": ">=18.0.0"
   },
   "dependencies": {
-    "@ant-design/cssinjs": "^2.0.0"
+    "@ant-design/cssinjs": "^2.0.0",
+    "@kachina/hooks": "^0.0.1-beta.3"
   },
   "devDependencies": {
     "@testing-library/jest-dom": "^6.6.3",

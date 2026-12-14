@@ -8,6 +8,8 @@ export type { DictionaryParams, DictionaryOption, DictionaryService, DictionaryC
 export { queryDictionaryDemo } from './DataEntry/Dictionary/service';
 export { default as DatePicker } from './DataEntry/DatePicker/index';
 export type { DatePickerProps, DatePickerPickerType } from './DataEntry/DatePicker/index';
+export { default as Form } from './DataEntry/Form/index';
+export type { FormItemDiffProps } from './DataEntry/Form/types';
 
 // 交互组件
 export { createOperate } from './Interaction/Operate';
