@@ -407,12 +407,116 @@ export default () => {
 
 ```
 
+### useDiffStatus 获取比对状态
+
+通过 `useDiffStatus` 可以获取当前字段的比对状态，或当前表格所有的比对状态的结果。
+
+```tsx
+import { Form } from '@kachina/biz';
+import { Select, Button, Tag, Input } from 'antd';
+import { useState } from 'react';
+import _ from 'lodash';
+
+const tagOptions = [
+  { label: '标签A', value: 'tagA' },
+  { label: '标签B', value: 'tagB' },
+  { label: '标签C', value: 'tagC' },
+  { label: '标签D', value: 'tagD' },
+];
+
+// 数组对比工具函数：忽略顺序
+const isArrayEqual = (arr1: any[], arr2: any[]) => {
+  if(arr1 === undefined || arr2 === undefined) return true;
+  if (_.isArray(arr1) && _.isArray(arr2)) {
+    return _.isEqual(_.sortBy(arr1), _.sortBy(arr2));
+  }
+  return false; 
+};
+
+
+const GetTag = (props: any) => { 
+  const { type, value, transList=[] } = props;
+  return (value || []).map((val:string) => {
+    return <Tag key={val} color={type === 'value' ? 'red' : 'default'} style={{ marginRight: 5 }} >
+      {
+        transList.find(o => o.value === val)?.label || ''
+      }
+      </Tag>
+  })
+}
+
+export default () => {
+  const [form] = Form.useForm();
+  const [beforeData] = useState({
+    tags: ['tagA', 'tagB'],
+    input: '123',
+  });
+  const tagsStatus = Form.useDiffStatus(form, 'tags');
+  const inputStatus = Form.useDiffStatus(form, ['input']);
+  const allStatus = Form.useDiffStatus(form);
+ 
+  return (
+    <div>
+      <div style={{ marginBottom: 16, padding: 12, background: '#f5f5f5', borderRadius: 4 }}>
+        <div>原始数据：</div>
+        <div>标签：{beforeData.tags.join(', ')}</div>
+        <div>输入框：{beforeData.input}</div>
+        
+        <div>标签 比对状态：{JSON.stringify(tagsStatus)}</div>
+        <div>输入框 比对状态：{JSON.stringify(inputStatus)}</div>
+        <div>全部 比对状态：{JSON.stringify(allStatus)}</div>
+      </div>
+      <Form
+        form={form}
+        layout="vertical"
+        initialValues={{
+          tags: ['tagB']
+        }}
+        style={{ maxWidth: 480 }}
+      >
+        <Form.Item
+          name="tags"
+          label="标签（多选）"
+          diffType="transcode"
+          beforeValue={beforeData.tags}
+          valueAreEqual={isArrayEqual}
+          transNode={GetTag}
+          transList={tagOptions}
+        >
+          <Select
+            mode="multiple"
+            options={tagOptions}
+            placeholder="请选择标签"
+          />
+        </Form.Item>
+        <Form.Item
+          name="input"
+          label="输入框"
+          diffType="value"
+          beforeValue={beforeData.input}
+        >
+          <Input />
+        </Form.Item>
+      </Form>
+    </div>
+  );
+};
+
+```
+
 
 ## API
 
 ### Form
 
 antd Form 的完整 API，请参考 [antd Form 文档](https://5x.ant.design/components/form-cn#api)。
+
+### FormInstance
+
+| 属性 | 说明 | 类型 | 默认值 |
+| --- | --- | --- | --- |
+| <span>getFieldDiffStatus</span> | 获取对应字段的比对状态 | `(name: NamePath) => boolean` | - |
+| <span>getFieldsDiffStatus</span> | 获取当前表单的比对状态 | `() => boolean` | - |
 
 ### Form.Item
 
@@ -427,11 +531,12 @@ antd Form 的完整 API，请参考 [antd Form 文档](https://5x.ant.design/com
 | --- | --- | --- | --- |
 | <span style='background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); padding: 2px 8px; border-radius: 4px; color: white; font-weight: bold;'>diffType</span> | 差异对比类型 | `'value' \| 'transcode' \| 'group' \| 'groupValue' \| 'groupTranscode'` | - |
 | <span style='background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%); padding: 2px 8px; border-radius: 4px; color: white; font-weight: bold;'>beforeValue</span> | 修改前的值，用于与当前值对比 | `any` | - |
-| <span style='background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%); padding: 2px 8px; border-radius: 4px; color: white; font-weight: bold;'>valueAreEqual</span> | 自定义对比函数，返回 true 表示值相等 | `(value: any, beforeValue: any, namePath?: NamePath) => boolean` | - |
+| <span style='background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%); padding: 2px 8px; border-radius: 4px; color: white; font-weight: bold;'>valueAreEqual</span> | 自定义对比函数，返回 true 表示值相等 | `(value: any, beforeValue: any) => boolean` | - |
 | <span style='background: linear-gradient(135deg, #fa709a 0%, #fee140 100%); padding: 2px 8px; border-radius: 4px; color: white; font-weight: bold;'>transList</span> | 转码列表，用于将 value 转换为可读标签 | `{ label: React.ReactNode; value: any }[]` | - |
 | <span style='background: linear-gradient(135deg, #30cfd0 0%, #330867 100%); padding: 2px 8px; border-radius: 4px; color: white; font-weight: bold;'>transNode</span> | 自定义转码渲染组件 | `React.ComponentType<TransNodeProps>` | - |
 | <span style='background: linear-gradient(135deg, #a8edea 0%, #fed6e3 100%); padding: 2px 8px; border-radius: 4px; color: #333; font-weight: bold;'>beforeTitle</span> | Popover 中"修改前"的标题 | `React.ReactNode` | - |
 | <span style='background: linear-gradient(135deg, #ffecd2 0%, #fcb69f 100%); padding: 2px 8px; border-radius: 4px; color: #333; font-weight: bold;'>afterTitle</span> | Popover 中"修改后"的标题 | `React.ReactNode` | - |
+| <span style='background: linear-gradient(135deg, #dceeaa 0%, #778b3e 100%); padding: 2px 8px; border-radius: 4px; color: #333; font-weight: bold;'>hideDiff</span> | 是否隐藏比对图标 | `boolean` | false |
 
 
 ### diffType 详解
@@ -460,6 +565,19 @@ interface TransItem {
   value: any;
 }
 ```
+
+### Form.useDiffStatus
+
+返回对应字段的比对状态，或当前表单的比对状态；
+
+(form: FormInstance, name?: NamePath) => boolean
+
+```typescript
+const tagsStatus = Form.useDiffStatus(form, 'tags');
+const inputStatus = Form.useDiffStatus(form, ['input']);
+const allStatus = Form.useDiffStatus(form);
+```
+
 
 ## 注意事项
 

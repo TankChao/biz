@@ -3,12 +3,13 @@ import { Popover } from 'antd'
 import { ExclamationCircleFilled } from '@ant-design/icons'
 import { getLabel } from '../../../utils'
 import { COLOR_RED } from '../../../styles/color'
-import { FormItemDiffProps, NamePath } from '../types'
+import { FormItemDiffProps, NamePath, FormInstance } from '../types'
+import Form from '../index'
 
 const ItemContext = React.createContext<ContextGroupValue>({})
 
 type GroupValue = {
-    key: string
+    nameId: string
     value: any
     isChange: boolean
     diffType?: FormItemDiffProps['diffType']
@@ -21,29 +22,35 @@ type GroupValue = {
 type ContextGroupValue = {
     setGroupValue?: React.Dispatch<React.SetStateAction<GroupValue[]>>
 }
-const PopoverGroupChildren = (props: FormItemDiffProps & { namePath: NamePath }) => {
-    const { children, valueAreEqual, beforeValue, beforeTitle, afterTitle, diffType, transList, transNode, namePath, ...rest } = props
+const PopoverGroupChildren = (props: FormItemDiffProps) => {
+    const { children, valueAreEqual, beforeValue, beforeTitle, afterTitle, diffType, transList, transNode, hideDiff, ...rest } = props
     const value = rest.value;
-    const nameKey = (Array.isArray(namePath) ? namePath.join('.') : namePath) as string;
+    const nameId = rest.id as string;
     const [groupValue, setGroupValue] = React.useState<GroupValue[]>([]) // groupValue 给 父Item使用，setGroupValue传给子Item使用
     const { setGroupValue: parentSetGroupValue } = React.useContext<ContextGroupValue>(ItemContext)
 
+    const form = Form.useFormInstance() as FormInstance;
 
     const openDiff = React.useMemo(() => {
         if (diffType === 'group') {
-            return groupValue.some(item => {
-                if (item.valueAreEqual) return !item.valueAreEqual(item.value, item.beforeValue);
-                return item.value !== item.beforeValue
+            let result = false
+            groupValue.forEach(item => {
+                let res = false
+                if (item.valueAreEqual) res = !item.valueAreEqual(item.value, item.beforeValue);
+                res = item.value !== item.beforeValue
+                result ||= res;
+                form.__setDiffStatus(item.nameId, res);
             })
+            return result;
         }
         return false;
     }, [diffType, groupValue])
 
     React.useEffect(() => {
-        if(diffType && parentSetGroupValue && ['groupValue', 'groupTranscode'].includes(diffType)) {
+        if (diffType && parentSetGroupValue && ['groupValue', 'groupTranscode'].includes(diffType)) {
             parentSetGroupValue(data => {
-                const item = data.find(item => item.key === nameKey);
-                if(item) {
+                const item = data.find(item => item.nameId === nameId);
+                if (item) {
                     // 更新
                     item.diffType = diffType;
                     item.value = value;
@@ -52,10 +59,10 @@ const PopoverGroupChildren = (props: FormItemDiffProps & { namePath: NamePath })
                     item.transNode = transNode;
                     item.beforeValue = beforeValue;
                     item.isChange = valueAreEqual ? !valueAreEqual(item.value, item.beforeValue) : item.value !== item.beforeValue;
-                }else {
+                } else {
                     // 新增
                     data.push({
-                        key: nameKey,
+                        nameId,
                         diffType,
                         value,
                         valueAreEqual,
@@ -75,7 +82,7 @@ const PopoverGroupChildren = (props: FormItemDiffProps & { namePath: NamePath })
             React.cloneElement(children as React.ReactElement, rest || {})
         }
         {
-            openDiff && (
+            openDiff && !hideDiff && (
                 <Popover
                     title='提示'
                     content={() => <Content {...{ groupValue, beforeTitle, afterTitle }} />}
@@ -107,13 +114,13 @@ const Content = (props: ContentProps) => {
                 {
                     groupValue.map((item, idx) => {
                         const TransNode = item.transNode;
-                        const res = item.diffType === 'groupValue' ? transValue(item.beforeValue) : 
-                        TransNode ? <TransNode type='beforeValue' value={item.beforeValue} transList={item.transList} /> :
-                        item.transList ? transValue(getLabel(item.beforeValue, item.transList, item.beforeValue)) : transValue(item.beforeValue)
-                        return <span key={item.key}>
+                        const res = item.diffType === 'groupValue' ? transValue(item.beforeValue) :
+                            TransNode ? <TransNode type='beforeValue' value={item.beforeValue} transList={item.transList} /> :
+                                item.transList ? transValue(getLabel(item.beforeValue, item.transList, item.beforeValue)) : transValue(item.beforeValue)
+                        return <span key={item.nameId}>
                             {
-                                idx === groupValue.length - 1 ? res : 
-                                <span>{res}<span>/</span></span>
+                                idx === groupValue.length - 1 ? res :
+                                    <span>{res}<span>/</span></span>
                             }
                         </span>
                     })
@@ -124,18 +131,18 @@ const Content = (props: ContentProps) => {
             <div>{afterTitle}</div>
             <div style={{ color: COLOR_RED }}>
                 {
-                    groupValue.map((item, idx) => { 
+                    groupValue.map((item, idx) => {
                         const TransNode = item.transNode;
-                        const res = item.diffType === 'groupValue' ? transValue(item.value) : 
-                        TransNode ? <TransNode type='value' value={item.value} transList={item.transList} /> :
-                        item.transList ? transValue(getLabel(item.value, item.transList, item.value)) : transValue(item.value)
-                        return <span key={item.key}>
+                        const res = item.diffType === 'groupValue' ? transValue(item.value) :
+                            TransNode ? <TransNode type='value' value={item.value} transList={item.transList} /> :
+                                item.transList ? transValue(getLabel(item.value, item.transList, item.value)) : transValue(item.value)
+                        return <span key={item.nameId}>
                             {
                                 idx === groupValue.length - 1 ?
-                                <span style={{ color: item.isChange ? COLOR_RED : '#000' }}>{res}</span> :
-                                <span style={{ color: item.isChange ? COLOR_RED : '#000' }}>
-                                    {res}<span>/</span>
-                                </span>
+                                    <span style={{ color: item.isChange ? COLOR_RED : '#000' }}>{res}</span> :
+                                    <span style={{ color: item.isChange ? COLOR_RED : '#000' }}>
+                                        {res}<span>/</span>
+                                    </span>
                             }
                         </span>
                     })
@@ -146,7 +153,7 @@ const Content = (props: ContentProps) => {
 }
 
 const transValue = (value: any) => {
-    if(value === null || value === undefined) return '-';
+    if (value === null || value === undefined) return '-';
     return typeof value === 'string' ? value : JSON.stringify(value)
 }
 

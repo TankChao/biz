@@ -6,10 +6,10 @@ import PopoverGroupChildren from './PopoverGroupChildren'
 
 
 function Item(props: FormItemDiffProps): React.ReactElement {
-    const { diffType, transList, transNode, valueAreEqual, beforeTitle, afterTitle, beforeValue, children, ...rest } = props
-    
+    const { diffType, transList, transNode, valueAreEqual, beforeTitle, afterTitle, beforeValue, children, hideDiff, ...rest } = props
+
     let content = children;
-    
+
     if (diffType) {
         if (['group', 'groupValue', 'groupTranscode'].includes(diffType)) {
             content = (
@@ -21,7 +21,7 @@ function Item(props: FormItemDiffProps): React.ReactElement {
                     beforeTitle={beforeTitle}
                     afterTitle={afterTitle}
                     beforeValue={beforeValue}
-                    namePath={rest.name}
+                    hideDiff={hideDiff}
                 >{children as React.ReactElement}</PopoverGroupChildren>
             );
         } else if (['value', 'transcode'].includes(diffType)) {
@@ -34,19 +34,25 @@ function Item(props: FormItemDiffProps): React.ReactElement {
                     beforeTitle={beforeTitle}
                     afterTitle={afterTitle}
                     beforeValue={beforeValue}
-                    namePath={rest.name}
+                    hideDiff={hideDiff}
                 >{children as React.ReactElement}</PopoverChildren>
             );
         }
     }
-    
+
     return (
-            <Form.Item {...rest}>
-                {content}
-            </Form.Item>
+        <Form.Item {...rest}>
+            {content}
+        </Form.Item>
     )
 }
 
 Item.useStatus = Form.Item.useStatus
+
+Item.defaultProps = {
+    hideDiff: false,
+    afterTitle: '当前值：',
+    beforeTitle: '原始值：'
+}
 
 export default Item

@@ -3,20 +3,22 @@ import { Popover } from 'antd'
 import { ExclamationCircleFilled } from '@ant-design/icons'
 import { getLabel } from '../../../utils'
 import { COLOR_RED } from '../../../styles/color'
-import { FormItemDiffProps, NamePath } from '../types'
+import { FormItemDiffProps, FormInstance } from '../types'
+import Form from '../index'
 
-type PopverChildrenProps = FormItemDiffProps & { namePath: NamePath }
+type PopverChildrenProps = FormItemDiffProps;
 const PopoverChildren = (props: PopverChildrenProps) => {
-    const { children, valueAreEqual, beforeValue, beforeTitle, afterTitle, diffType, transList, transNode, namePath, ...rest } = props
+    const { children, valueAreEqual, beforeValue, beforeTitle, afterTitle, diffType, transList, transNode, hideDiff, ...rest } = props
     const value = rest.value;
-
+    const form = Form.useFormInstance() as FormInstance;
     const openDiff = React.useMemo(() => {
-        if (!diffType) return false;
-        if (['value', 'transcode'].includes(diffType)) {
-            if (valueAreEqual) return !valueAreEqual(value, beforeValue);
-            return value !== beforeValue
+        let result = false;
+        if (diffType && ['value', 'transcode'].includes(diffType)) {
+            if (valueAreEqual) result = !valueAreEqual(value, beforeValue);
+            else result = value !== beforeValue;
+            if (rest.id) form.__setDiffStatus(rest.id, result)
         }
-        return false;
+        return result;
     }, [value, beforeValue, valueAreEqual, diffType])
     return (
         <div style={{ display: 'flex', alignItems: 'center' }}>
@@ -24,7 +26,7 @@ const PopoverChildren = (props: PopverChildrenProps) => {
                 React.cloneElement(children as React.ReactElement, rest)
             }
             {
-                openDiff && (
+                openDiff && !hideDiff && (
                     <Popover
                         title='提示'
                         content={() => <Content {...{ beforeValue, beforeTitle, afterTitle, diffType, transList, transNode, value }} />}
